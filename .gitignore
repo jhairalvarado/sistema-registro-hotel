@@ -1,0 +1,10 @@
+target/
+.idea/
+*.iml
+*.log
+*.log.zip
+*.db-journal
+*.db-wal
+*.db-shm
+dependency-reduced-pom.xml
+.DS_Store
