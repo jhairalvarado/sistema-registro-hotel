@@ -17,7 +17,7 @@ Por dentro está organizada en capas y aplica patrones como **MVC**, **DAO**, **
 ## Qué hace
 
 - Muestra las habitaciones por piso, con su estado, precio y tiempo de ocupación.
-- Permite registrar y editar clientes usando su DNI o documento de extranjero.
+- Permite registrar y editar clientes usando su DNI o documento de extranjero. Si el cliente no está en la BD local, autocompleta el nombre consultando una API REST externa.
 - Gestiona las estadías: reserva rápida, cambio de habitación, finalización y anulación.
 - Carga los consumos de bodega directamente a la cuenta de la habitación.
 - Registra cobros, guarda el historial de pagos y gestiona la entrega de vueltos.
