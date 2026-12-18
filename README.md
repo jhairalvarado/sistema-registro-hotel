@@ -78,7 +78,7 @@ mvn package
 java -jar target/registro-clientes-1.0-SNAPSHOT.jar
 ```
 
-La base de datos SQLite ya viene incluida en el proyecto.
+La base de datos SQLite ya viene incluida en el proyecto (Es una base de datos de prueba).
 
 ## Estructura del proyecto
 
