@@ -26,6 +26,7 @@ import modelo.entidad.Promocion;
 import modelo.entidad.TransaccionPago;
 import modelo.entidad.Usuario;
 import modelo.entidad.Vuelto;
+import servicio.api.DniApiClient;
 
 import java.sql.Connection;
 import java.sql.SQLException;
@@ -36,6 +37,7 @@ import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
 import java.util.List;
+import java.util.Optional;
 
 public class EstadiaService {
     private EstadiaDAO estadiaDAO;
@@ -45,6 +47,7 @@ public class EstadiaService {
     private PromocionDAO promocionDAO;
     private ClientePromocionDAO clientePromocionDAO;
     private TransaccionPagoDAO transaccionPagoDAO;
+    private DniApiClient dniApiClient;
 
     public EstadiaService() {
         this.estadiaDAO = new EstadiaDAO();
@@ -54,6 +57,7 @@ public class EstadiaService {
         this.promocionDAO = new PromocionDAO();
         this.clientePromocionDAO = new ClientePromocionDAO();
         this.transaccionPagoDAO = new TransaccionPagoDAO();
+        this.dniApiClient = new DniApiClient();
     }
 
     public DetalleCuentaDTO obtenerDetalleCuentaPorHabitacion(Long idHabitacion) {
@@ -109,7 +113,6 @@ public class EstadiaService {
         Estadia estadiaExistente = estadiaDAO.obtenerEstadiaActivaPorHabitacion(idHabitacion);
         Estadia estadiaProcesar = estadiaExistente;
 
-        // Si todavía no hay estadía, el pago abre una a nombre del cliente genérico.
         if (estadiaProcesar == null) {
             Cliente clienteGenerico = clienteDAO.buscarPorNumDocumento("00000000");
 
@@ -235,6 +238,13 @@ public class EstadiaService {
         return false;
     }
 
+    public Optional<String> consultarNombrePorApi(String numDocumento, String tipoDocumento) {
+        if (!"DNI".equals(tipoDocumento) || !esDocumentoValido(numDocumento, tipoDocumento)) {
+            return Optional.empty();
+        }
+        return dniApiClient.consultarNombrePorDni(numDocumento.trim());
+    }
+
     public ClienteVerificadoDTO verificarDni(String numDocumento, String tipoDocumento) {
         if (esDocumentoValido(numDocumento, tipoDocumento)) {
             Cliente cliente = clienteDAO.buscarPorNumDocumento(numDocumento);
@@ -242,13 +252,13 @@ public class EstadiaService {
                 int visitas = clienteDAO.contarVisitasFinalizadas(cliente.getIdCliente());
                 boolean esNuevo = clienteDAO.esClienteNuevoDelSistema(cliente.getIdCliente());
 
-                // Los clientes que vienen del sistema anterior cuentan con una visita previa.
                 if (!esNuevo) {
                     visitas += 1;
                 }
                 boolean haRecibido5Soles = clienteDAO.haRecibidoDescuento5Soles(cliente.getIdCliente());
                 boolean tieneDescuentoPendiente = clienteDAO.tieneDescuento5SolesPendiente(cliente.getIdCliente());
-                return new ClienteVerificadoDTO(mapearClienteADTO(cliente), visitas, true, !esNuevo, haRecibido5Soles, tieneDescuentoPendiente);
+                return new ClienteVerificadoDTO(mapearClienteADTO(cliente), visitas, true, !esNuevo, haRecibido5Soles,
+                        tieneDescuentoPendiente);
             }
         }
         return new ClienteVerificadoDTO(null, 0, false, false, false, false);
@@ -544,7 +554,6 @@ public class EstadiaService {
         }
     }
 
-    // La tarifa de la habitación define la duración base de la estadía.
     public int calcularHorasPorPrecio(double precio) {
         if (precio == 35.0)
             return 12;

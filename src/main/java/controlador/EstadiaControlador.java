@@ -29,9 +29,12 @@ import java.time.format.DateTimeFormatter;
 import javax.swing.JFrame;
 import javax.swing.JOptionPane;
 import javax.swing.JTextField;
+import javax.swing.SwingUtilities;
+import javax.swing.SwingWorker;
 import javax.swing.Timer;
 import javax.swing.event.DocumentEvent;
 import javax.swing.event.DocumentListener;
+import java.util.Optional;
 
 public class EstadiaControlador {
     private FormularioView view;
@@ -474,7 +477,45 @@ public class EstadiaControlador {
                 }
             } catch (Exception ex) {
             }
+
+            // Fallback REST: si no existe en BD local, se consulta la API externa pasandp
+            // el DNI
+            autocompletarNombrePorApi(dni, tipoDoc);
         }
+    }
+
+    private void autocompletarNombrePorApi(String dni, String tipoDoc) {
+        if (!"DNI".equals(tipoDoc) || !estadiaService.esDocumentoValido(dni, tipoDoc)) {
+            return;
+        }
+
+        final String dniConsultado = dni.trim();
+        new SwingWorker<Optional<String>, Void>() {
+            @Override
+            protected Optional<String> doInBackground() {
+                return estadiaService.consultarNombrePorApi(dniConsultado, tipoDoc);
+            }
+
+            @Override
+            protected void done() {
+                try {
+                    Optional<String> nombreOpt = get();
+                    if (!nombreOpt.isPresent()) {
+                        return;
+                    }
+
+                    String dniActual = view.getNumDocumentoField().getText().trim();
+                    String nombreActual = view.getNamesField().getText();
+                    if (dniConsultado.equals(dniActual)
+                            && (nombreActual == null || nombreActual.trim().isEmpty())) {
+                        view.getNamesField().setText(nombreOpt.get());
+                    }
+                } catch (Exception ex) {
+                    AppLogger.warn("EstadiaControlador",
+                            "Error al aplicar autocompletado por API DNI: " + ex.getMessage());
+                }
+            }
+        }.execute();
     }
 
     private void abrirHistorialPagos() {
